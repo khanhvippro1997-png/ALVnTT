@@ -3,7 +3,7 @@ package com.lichviet.thoitiet
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Geocoder
-import android.os.Build
+import android.location.Location
 import androidx.compose.ui.graphics.Color
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -45,12 +45,12 @@ object WeatherLocationService {
         val client = LocationServices.getFusedLocationProviderClient(context)
         val tokenSource = CancellationTokenSource()
 
-        val freshLoc = suspendCancellableCoroutine { cont ->
+        val freshLoc: Location? = suspendCancellableCoroutine<Location?> { cont ->
             client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
                 .addOnSuccessListener { loc -> cont.resume(loc) }
                 .addOnFailureListener { cont.resume(null) }
         }
-        val target = freshLoc ?: suspendCancellableCoroutine { cont ->
+        val target: Location? = freshLoc ?: suspendCancellableCoroutine<Location?> { cont ->
             client.lastLocation
                 .addOnSuccessListener { loc -> cont.resume(loc) }
                 .addOnFailureListener { cont.resume(null) }

@@ -465,4 +465,173 @@ fun MonthCalendarScreen(today: Triple<Int, Int, Int>) {
         }
         Spacer(Modifier.height(8.dp))
 
-        val totalCells = firstDayOfWeek
+               val totalCells = firstDayOfWeek + daysInMonth
+        val rows = (totalCells + 6) / 7
+        for (r in 0 until rows) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                for (c in 0 until 7) {
+                    val cellIndex = r * 7 + c
+                    val dayNum = cellIndex - firstDayOfWeek + 1
+                    if (dayNum in 1..daysInMonth) {
+                        val lunar = LunarCalendarHelper.convertSolar2Lunar(dayNum, viewMonth, viewYear)
+                        val isSelected = dayNum == selectedDay
+                        val isSpecial = lunar.day == 1 || lunar.day == 15 || lunar.holidayName != null
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(2.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { selectedDay = dayNum }
+                                .padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                "$dayNum",
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) Color.White else if (c == 6) Color(0xFFD32F2F) else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                if (lunar.day == 1) "${lunar.day}/${lunar.month}" else "${lunar.day}",
+                                fontSize = 10.sp,
+                                color = if (isSelected) Color.White.copy(alpha = 0.9f)
+                                else if (isSpecial) Color(0xFFD32F2F)
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    "Dương lịch: $selectedDay/$viewMonth/$viewYear  •  Âm lịch: ${selectedLunar.day}/${selectedLunar.month}/${selectedLunar.year}",
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text("Ngày ${selectedLunar.canChiDay}, tháng ${selectedLunar.canChiMonth}, năm ${selectedLunar.canChiYear}", fontSize = 13.sp)
+                Text("Giờ Hoàng Đạo: ${selectedLunar.hoangDaoHours}", fontSize = 13.sp)
+                if (selectedLunar.holidayName != null) {
+                    Text("Lễ: ${selectedLunar.holidayName}", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HolidaysScreen() {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Text("Ngày Lễ & Tết Việt Nam", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+        }
+        items(LunarCalendarHelper.DEFAULT_HOLIDAYS) { item ->
+            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(if (item.isLunar) Color(0xFFFFEBEE) else Color(0xFFE3F2FD)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (item.isLunar) "Âm" else "Dương",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (item.isLunar) Color(0xFFC62828) else Color(0xFF1565C0)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(item.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(item.dateLabel, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                        Text(item.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsScreen(
+    isDark: Boolean,
+    onToggleDark: () -> Unit,
+    currentLocation: String,
+    onScanGps: () -> Unit,
+    onRefreshWidget: () -> Unit
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text("Cài đặt ứng dụng", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+
+        item {
+            Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Giao diện tối (Dark Mode)", fontWeight = FontWeight.Bold)
+                        Text("Giảm chói mắt vào ban đêm", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = isDark, onCheckedChange = { onToggleDark() })
+                }
+            }
+        }
+
+        item {
+            Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Vị trí & Quyền GPS", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Địa điểm hiện tại: $currentLocation", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(10.dp))
+                    Button(onClick = onScanGps) {
+                        Icon(Icons.Rounded.MyLocation, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Cấp quyền & Quét GPS ngay")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Widget màn hình chính", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Cách thêm: Nhấn giữ vùng trống trên màn hình chính điện thoại -> chọn Tiện ích / Widget -> tìm \"Lịch Việt & Thời Tiết\" và kéo ra màn hình.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(onClick = onRefreshWidget) {
+                        Icon(Icons.Rounded.Widgets, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Đẩy dữ liệu mới ra Widget")
+                    }
+                }
+            }
+        }
+    }
+}
